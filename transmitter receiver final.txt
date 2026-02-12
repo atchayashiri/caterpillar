@@ -1,0 +1,85 @@
+#include <SPI.h>
+#include <nRF24L01.h>
+#include <RF24.h>
+
+RF24 radio(7, 8); // CE, CSN pins
+const byte address[6] = "00001";
+
+struct JoystickData {
+  int j1x;
+  int j1y;
+  int j2x;
+  int j2y;
+};
+
+void setup() {
+  Serial.begin(9600);
+  radio.begin();
+  radio.openReadingPipe(0, address);
+  radio.startListening();
+  Serial.println("Receiver Ready...");
+}
+
+void loop() {
+  if (radio.available()) {
+    JoystickData data;
+    radio.read(&data, sizeof(data));
+    Serial.print("Joystick 1 -> X: ");
+    Serial.print(data.j1x);
+    Serial.print(" | Y: ");
+    Serial.print(data.j1y);
+    Serial.print(" || Joystick 2 -> X: ");
+    Serial.print(data.j2x);
+    Serial.print(" | Y: ");
+    Serial.println(data.j2y);
+  }
+}
+-------------
+#include <SPI.h>
+#include <nRF24L01.h>
+#include <RF24.h>
+
+RF24 radio(7, 8); // CE, CSN pins
+const byte address[6] = "00001";
+
+// Joystick pin connections
+int joy1X = A0;
+int joy1Y = A1;
+int joy2X = A2;
+int joy2Y = A3;
+
+struct JoystickData {
+  int j1x;
+  int j1y;
+  int j2x;
+  int j2y;
+};
+
+void setup() {
+  Serial.begin(9600);
+  radio.begin();
+  radio.openWritingPipe(address);
+  radio.stopListening();
+  Serial.println("Transmitter Ready...");
+}
+
+void loop() {
+  JoystickData data;
+  data.j1x = analogRead(joy1X);
+  data.j1y = analogRead(joy1Y);
+  data.j2x = analogRead(joy2X);
+  data.j2y = analogRead(joy2Y);
+
+  radio.write(&data, sizeof(data));
+
+  Serial.print("Sent -> J1(X,Y): ");
+  Serial.print(data.j1x);
+  Serial.print(", ");
+  Serial.print(data.j1y);
+  Serial.print(" || J2(X,Y): ");
+  Serial.print(data.j2x);
+  Serial.print(", ");
+  Serial.println(data.j2y);
+
+  delay(200);
+}
